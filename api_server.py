@@ -196,7 +196,11 @@ def analyze_transactions(payload: AnalyzeRequest) -> dict[str, Any]:
         "summary": {
             "total": int(len(scored)),
             "flagged": int(len(flagged)),
+            "isolation_anomalies": int(scored["is_isolation_anomaly"].sum()),
             "amount_at_risk": float(flagged["Amount_USD"].sum()),
+            "weekend_claims": int(flagged["flag_weekend"].sum()),
+            "pending_or_rejected": int(flagged["flag_approval_missing"].sum()),
+            "large_amounts": int(flagged["flag_amount_over_limit"].sum()),
             "policy_breaches": int(flagged["is_policy_breach"].sum()),
             "critical": int((scored["risk_level"] == "Critical").sum()),
         },
