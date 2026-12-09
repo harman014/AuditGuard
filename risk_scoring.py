@@ -43,15 +43,25 @@ def add_risk_scoring(df: pd.DataFrame) -> pd.DataFrame:
     result["flag_weekend"] = result["Date"].apply(lambda d: pd.to_datetime(d).weekday() >= 5)
     result["flag_approval_missing"] = result["Approval_Status"].isin(["Pending", "Rejected"])
 
-    # Isolation forest anomaly detection
-    from sklearn.ensemble import IsolationForest
-    clf = IsolationForest(contamination=0.05, random_state=42)
-    X = result[["Amount_USD"]].fillna(0)
-    clf.fit(X)
-    scores = clf.decision_function(X)
-    is_anom = clf.predict(X) == -1
-    result["is_isolation_anomaly"] = is_anom
-    result["anomaly_score"] = -scores
+    # Statistical anomaly detection (use precomputed columns or IsolationForest if available, else MAD fallback)
+    if "is_isolation_anomaly" not in result.columns or "anomaly_score" not in result.columns:
+        try:
+            from sklearn.ensemble import IsolationForest
+
+            clf = IsolationForest(contamination=0.05, random_state=42)
+            X = result[["Amount_USD"]].fillna(0)
+            clf.fit(X)
+            scores = clf.decision_function(X)
+            result["is_isolation_anomaly"] = clf.predict(X) == -1
+            result["anomaly_score"] = -scores
+        except ImportError:
+            amounts = result["Amount_USD"].fillna(0).astype(float)
+            median = float(amounts.median())
+            mad = float(np.median(np.abs(amounts - median))) or float(amounts.std(ddof=0)) or 1.0
+            robust_z = np.abs(amounts - median) / (1.4826 * mad if mad else 1.0)
+            threshold = float(np.quantile(robust_z, 0.95)) if len(amounts) > 1 else float("inf")
+            result["anomaly_score"] = robust_z
+            result["is_isolation_anomaly"] = (robust_z >= threshold) & (robust_z > 2.5) if len(amounts) > 1 else False
 
     # Employee‑average deviation signal
     employee_average = result.groupby("Employee_ID")["Amount_USD"].transform("mean").replace(0, np.nan)
