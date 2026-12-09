@@ -15,6 +15,10 @@ class ApiServerTests(unittest.TestCase):
         self.client = TestClient(api_server.app)
 
     def test_health_and_policy_endpoints(self):
+        root_resp = self.client.get("/")
+        self.assertEqual(root_resp.status_code, 200)
+        self.assertIn("AuditGuard", root_resp.text)
+
         health_resp = self.client.get("/health")
         self.assertEqual(health_resp.status_code, 200)
         self.assertEqual(health_resp.json()["status"], "ok")

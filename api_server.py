@@ -17,8 +17,10 @@ import numpy as np
 import pandas as pd
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
+
+from web_ui import INDEX_HTML
 
 from case_repository import (
     add_evidence,
@@ -85,7 +87,12 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Cache-Control"] = "no-store"
-    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    if request.url.path == "/":
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'"
+        )
+    else:
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
     return response
 
 
@@ -124,19 +131,9 @@ def on_startup() -> None:
     initialize_database()
 
 
-@app.get("/")
-def root() -> dict[str, Any]:
-    return {
-        "service": "AuditGuard Data Server",
-        "status": "ok",
-        "endpoints": [
-            "/health",
-            "/docs",
-            "/api/v1/policy",
-            "/api/v1/analyze",
-            "/api/v1/cases",
-        ],
-    }
+@app.get("/", response_class=HTMLResponse)
+def root() -> HTMLResponse:
+    return HTMLResponse(content=INDEX_HTML)
 
 
 @app.get("/health")
