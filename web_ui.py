@@ -178,9 +178,6 @@ INDEX_HTML = """<!DOCTYPE html>
         <h1>AuditGuard</h1>
         <p class="subtitle">Continuous Transaction Audit &amp; Compliance Review</p>
       </div>
-      <div>
-        <a class="btn" href="/docs" target="_blank" rel="noopener">API Docs</a>
-      </div>
     </header>
 
     <div class="toolbar">

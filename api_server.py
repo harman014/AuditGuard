@@ -38,14 +38,13 @@ from policy_engine import POLICY_RULES, POLICY_VERSION, evaluate_dataframe
 from risk_scoring import add_risk_scoring
 from runtime_config import get_deployment_status, get_setting
 
-_is_prod = get_setting("ENVIRONMENT").lower() == "production"
 app = FastAPI(
     title="AuditGuard Data Server",
     description="Backend API for transaction compliance analysis, case management, and evidence custody.",
     version="1.0.0",
-    docs_url=None if _is_prod else "/docs",
-    redoc_url=None if _is_prod else "/redoc",
-    openapi_url=None if _is_prod else "/openapi.json",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 _allowed_origins = [
@@ -90,12 +89,6 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
     if request.url.path == "/":
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'"
-        )
-    elif request.url.path in ("/docs", "/redoc"):
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-            "img-src 'self' data: https://fastapi.tiangolo.com; frame-ancestors 'none'"
         )
     else:
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
