@@ -13,12 +13,12 @@ import hmac
 import time
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sklearn.ensemble import IsolationForest
 
 from case_repository import (
     add_evidence,
@@ -177,12 +177,15 @@ def analyze_transactions(payload: AnalyzeRequest) -> dict[str, Any]:
             },
         )
 
-    clf = IsolationForest(contamination=float(payload.contamination), random_state=42)
-    X = df[["Amount_USD"]].fillna(0)
-    clf.fit(X)
+    amounts = df["Amount_USD"].fillna(0).astype(float)
+    median = float(amounts.median())
+    mad = float(np.median(np.abs(amounts - median))) or float(amounts.std(ddof=0)) or 1.0
+    robust_z = np.abs(amounts - median) / (1.4826 * mad if mad else 1.0)
+    threshold = float(np.quantile(robust_z, max(0.0, 1.0 - float(payload.contamination)))) if len(amounts) > 1 else float("inf")
+
     scored = df.copy()
-    scored["anomaly_score"] = -clf.decision_function(X)
-    scored["is_isolation_anomaly"] = clf.predict(X) == -1
+    scored["anomaly_score"] = robust_z
+    scored["is_isolation_anomaly"] = (robust_z >= threshold) & (robust_z > 2.5) if len(amounts) > 1 else False
     scored = evaluate_dataframe(scored)
     scored["flag_amount_over_limit"] = scored["Amount_USD"] > 2500
     scored["flag_weekend"] = scored["Date"].apply(lambda d: pd.to_datetime(d).weekday() >= 5)

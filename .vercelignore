@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+data/
+tests/
+streamlit_app.py
+Dockerfile
+.dockerignore
+.github/
+.streamlit/
+run_demo.ps1
+sample_transactions.csv
+README.md
+*.md
