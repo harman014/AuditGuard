@@ -31,6 +31,22 @@ VALID_STATUSES = ("Open", "In Review", "Closed", "Accepted Exception")
 ALLOWED_EVIDENCE_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".csv", ".xlsx", ".docx", ".txt"}
 
 
+def _validate_evidence_magic_bytes(ext: str, content: bytes) -> None:
+    """Verify file header bytes match the declared extension to block disguised executables."""
+    if content.startswith((b"MZ", b"\x7fELF")):
+        raise ValueError("Executable binaries are not permitted as evidence.")
+    if ext == ".pdf" and not content.startswith(b"%PDF-"):
+        raise ValueError("Invalid PDF file header.")
+    if ext == ".png" and not content.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("Invalid PNG file header.")
+    if ext in {".jpg", ".jpeg"} and not content.startswith(b"\xff\xd8\xff"):
+        raise ValueError("Invalid JPEG file header.")
+    if ext in {".xlsx", ".docx"} and not content.startswith(b"PK\x03\x04"):
+        raise ValueError("Invalid Office document header.")
+    if ext in {".csv", ".txt"} and b"\x00" in content:
+        raise ValueError("Text/CSV evidence cannot contain binary null bytes.")
+
+
 def _active_database_url(db_path: Path | str) -> str | None:
     """Use PostgreSQL when db_path is the default path and DATABASE_URL is set."""
     if isinstance(db_path, str) and db_path.startswith(("postgresql://", "postgres://")):
@@ -361,6 +377,7 @@ def add_evidence(
     ext = Path(filename).suffix.lower()
     if ext not in ALLOWED_EVIDENCE_EXTENSIONS:
         raise ValueError(f"Unsupported evidence file type: {ext or 'none'}.")
+    _validate_evidence_magic_bytes(ext, content)
     if not get_case(case_id, db_path):
         raise ValueError("Case not found.")
     evidence_id = f"EVD-{uuid4().hex[:12].upper()}"

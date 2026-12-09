@@ -23,7 +23,7 @@ class CaseRepositoryTests(unittest.TestCase):
         updated = update_case(case["case_id"], status="In Review", assigned_to="Manager B", due_date=date(2026, 8, 20), disposition="Under investigation", remediation_action="Obtain approval evidence", actor="Auditor A", db_path=self.db_path)
         self.assertEqual(updated["status"], "In Review")
         self.assertEqual(get_case(case["case_id"], self.db_path)["assigned_to"], "Manager B")
-        evidence = add_evidence(case["case_id"], filename="receipt?.pdf", content=b"receipt-data", mime_type="application/pdf", actor="Manager B", db_path=self.db_path, evidence_dir=self.evidence_dir)
+        evidence = add_evidence(case["case_id"], filename="receipt?.pdf", content=b"%PDF-1.4\nreceipt-data", mime_type="application/pdf", actor="Manager B", db_path=self.db_path, evidence_dir=self.evidence_dir)
         self.assertEqual(evidence["original_filename"], "receipt_.pdf")
         self.assertEqual(len(list_evidence(case["case_id"], self.db_path)), 1)
         self.assertEqual(len(list_audit_events(case["case_id"], self.db_path)), 3)

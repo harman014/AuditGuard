@@ -8,11 +8,15 @@ Run with:
 
 from __future__ import annotations
 
+from collections import defaultdict, deque
 import hmac
+import time
 from typing import Any
 
 import pandas as pd
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sklearn.ensemble import IsolationForest
 
@@ -32,24 +36,72 @@ from policy_engine import POLICY_RULES, POLICY_VERSION, evaluate_dataframe
 from risk_scoring import add_risk_scoring
 from runtime_config import get_deployment_status, get_setting
 
+_is_prod = get_setting("ENVIRONMENT").lower() == "production"
 app = FastAPI(
     title="AuditGuard Data Server",
     description="Backend API for transaction compliance analysis, case management, and evidence custody.",
     version="1.0.0",
+    docs_url=None if _is_prod else "/docs",
+    redoc_url=None if _is_prod else "/redoc",
+    openapi_url=None if _is_prod else "/openapi.json",
 )
+
+_allowed_origins = [
+    origin.strip()
+    for origin in get_setting("CORS_ALLOWED_ORIGINS", "http://localhost:8550,http://127.0.0.1:8550").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type", "X-API-Key"],
+)
+
+RATE_LIMIT_WINDOW_SECONDS = 60
+RATE_LIMIT_MAX_REQUESTS = int(get_setting("RATE_LIMIT_PER_MINUTE", "120") or "120")
+_rate_limit_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def security_and_rate_limit_middleware(request: Request, call_next):
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    bucket = _rate_limit_buckets[client_ip]
+    cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+    while bucket and bucket[0] < cutoff:
+        bucket.popleft()
+    if len(bucket) >= RATE_LIMIT_MAX_REQUESTS:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Rate limit exceeded. Try again shortly."},
+            headers={"Retry-After": str(RATE_LIMIT_WINDOW_SECONDS)},
+        )
+    bucket.append(now)
+
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    return response
 
 
 def _require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
-    """Enforce X-API-Key authentication when APP_ACCESS_KEY is configured."""
+    """Enforce X-API-Key authentication; fail closed in production if unconfigured."""
     expected = get_setting("APP_ACCESS_KEY")
     if not expected:
+        if get_setting("ENVIRONMENT").lower() == "production":
+            raise HTTPException(status_code=503, detail="API authentication is not configured.")
         return
     if not x_api_key or not hmac.compare_digest(x_api_key.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key header.")
 
 
 class AnalyzeRequest(BaseModel):
-    transactions: list[dict[str, Any]] = Field(..., min_length=1)
+    transactions: list[dict[str, Any]] = Field(..., min_length=1, max_length=5000)
     contamination: float = Field(default=0.05, ge=0.01, le=0.2)
 
 
