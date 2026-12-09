@@ -6,7 +6,7 @@ import pandas as pd
 from streamlit.testing.v1 import AppTest
 
 import case_repository
-from app import df_to_csv_bytes, redact_for_ai
+from streamlit_app import df_to_csv_bytes, redact_for_ai
 
 
 class AppHelperTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class AppHelperTests(unittest.TestCase):
                 case_repository.read_evidence({"stored_filename": "../../secret.txt"}, evidence_dir=ev_dir)
 
     def test_streamlit_app_renders_and_generates_findings_without_errors(self):
-        app_path = str(Path(__file__).resolve().parent.parent / "app.py")
+        app_path = str(Path(__file__).resolve().parent.parent / "streamlit_app.py")
         at = AppTest.from_file(app_path, default_timeout=30)
         at.run()
         self.assertEqual(len(at.exception), 0, f"App raised exception on load: {at.exception}")

@@ -14,6 +14,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 import json
+import os
 import re
 import sqlite3
 from pathlib import Path
@@ -23,7 +24,7 @@ from typing import Any
 
 from runtime_config import get_database_url, get_s3_config
 
-DATA_DIR = Path(__file__).parent / "data"
+DATA_DIR = Path("/tmp/auditguard") if os.getenv("VERCEL") else (Path(__file__).parent / "data")
 DEFAULT_DB_PATH = DATA_DIR / "auditguard.db"
 DEFAULT_EVIDENCE_DIR = DATA_DIR / "evidence"
 

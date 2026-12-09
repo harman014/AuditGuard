@@ -124,6 +124,21 @@ def on_startup() -> None:
     initialize_database()
 
 
+@app.get("/")
+def root() -> dict[str, Any]:
+    return {
+        "service": "AuditGuard Data Server",
+        "status": "ok",
+        "endpoints": [
+            "/health",
+            "/docs",
+            "/api/v1/policy",
+            "/api/v1/analyze",
+            "/api/v1/cases",
+        ],
+    }
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {"status": "ok", "deployment": get_deployment_status()}

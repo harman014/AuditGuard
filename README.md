@@ -25,7 +25,7 @@ A continuous transaction monitoring, policy compliance detection, and audit evid
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m streamlit run app.py
+python -m streamlit run streamlit_app.py
 ```
 
 Or run the included PowerShell launcher:
@@ -60,7 +60,11 @@ See `.env` and `.streamlit/secrets.toml.example` for templates.
 
 ```text
 Transaction_Audit-Compliance-Engine/
-├── app.py                        # Streamlit UI, auth gate, charts, findings & exports
+├── streamlit_app.py              # Streamlit UI, auth gate, charts, findings & exports
+├── api_server.py                 # FastAPI backend data server
+├── api/
+│   └── index.py                  # Vercel serverless FastAPI entrypoint
+├── vercel.json                   # Vercel routing configuration
 ├── data_quality.py               # CSV schema mapping and validation checks
 ├── policy_engine.py              # Versioned T&E policy rules and citations
 ├── risk_scoring.py               # Explainable 0–100 risk score and control drivers
