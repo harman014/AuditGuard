@@ -19,6 +19,10 @@ class ApiServerTests(unittest.TestCase):
         self.assertEqual(root_resp.status_code, 200)
         self.assertIn("AuditGuard", root_resp.text)
 
+        docs_resp = self.client.get("/docs")
+        self.assertEqual(docs_resp.status_code, 200)
+        self.assertIn("cdn.jsdelivr.net", docs_resp.headers.get("Content-Security-Policy", ""))
+
         health_resp = self.client.get("/health")
         self.assertEqual(health_resp.status_code, 200)
         self.assertEqual(health_resp.json()["status"], "ok")
