@@ -1,0 +1,29 @@
+# Core application foundations
+streamlit>=1.36.0,<2.0.0
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.9
+pandas>=2.0.0
+numpy>=1.26.0
+
+# Data science & ML
+scikit-learn>=1.4.0
+plotly>=5.24.0
+
+# PDF generation
+reportlab>=4.2.0,<5.0.0
+
+# Security & cryptography
+cryptography>=42.0.0
+
+# Optional production backends (PostgreSQL + S3)
+# psycopg[binary]>=3.2.0
+# boto3>=1.35.0
+
+# Type checking & linting (dev)
+mypy>=1.7.0
+ruff>=0.4.0
+
+# Testing (dev)
+pytest>=7.0.0
+pytest-cov>=4.0.0

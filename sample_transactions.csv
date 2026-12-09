@@ -1,0 +1,9 @@
+Transaction_ID,Employee_ID,Department,Date,Category,Amount_USD,Merchant,Approval_Status,Description
+TX100001,E1001,Sales,2026-01-05,Travel,342.5,Delta Airlines,Approved,Auto-generated Travel expense
+TX100002,E1020,Technology,2026-01-07,Meal,64.9,Starbucks,Approved,Auto-generated Meal expense
+TX100003,E1052,Risk,2026-02-12,Hardware,8500.0,VendorX,Pending,Auto-generated Hardware expense -- LARGE AMOUNT -- UNAPPROVED VENDOR
+TX100004,E1187,Finance,2026-02-14,Client Entertainment,320.0,Local Taxi,Rejected,Auto-generated Client Entertainment expense
+TX100005,E1250,Operations,2026-03-06,Software Subscription,240.0,Acme Tech,Approved,Auto-generated Software Subscription expense
+TX100006,E1120,Technology,2026-03-08,Meal,210.0,Amazon,Approved,Auto-generated Meal expense -- MEAL OVER CAP
+TX100007,E1304,Sales,2026-04-11,Travel,6900.0,Hilton,Approved,Auto-generated Travel expense -- LARGE AMOUNT
+TX100008,E1088,Operations,2026-05-09,Meal,12.5,Starbucks,Pending,Auto-generated Meal expense -- MICRO TRANSACTION
